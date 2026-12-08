@@ -27,6 +27,6 @@ method/              단계별 규칙
 과목 폴더 이름은 `~/study_system/materials/`와 같은 영문 이름을 쓴다 (예: `biochemistry`).
 
 ## git
-- 공개 저장소(`Rhombusbork/refinery`): `raw/`, 족보 작성자 이름·학번은 올리지 않는다.
+- 공개 저장소(`Rhombusbork/refinery`): 원본(`raw/`)과 족보 작성자 이름·학번은 올리지 않는다. 직접 가공해 만든 자료(`refined/`, `읽기/`의 그림·암기 시트)는 모두 올린다.
 - 단계가 끝날 때마다 커밋하고 push한다.
 - 방법을 바꿀 때는 해당 `method/` 파일만 고친다. 단계를 더하거나 빼거나 이름을 바꿀 때만 이 파일을 고친다.
