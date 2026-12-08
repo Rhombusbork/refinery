@@ -39,3 +39,4 @@
 | Ch12 Gq | IP₃(IL₃ 아님)·PIP₂ 철자 / DAG는 "막에 남음"(방출 아님), PKC는 "활성화" | 1 |
 | Ch12 Gq | 순서: 리간드 → GPCR → Gqα → PLC → PIP₂ → IP₃·DAG → Ca²⁺ → PKC (④ 백지 못 함, 여기부터) | 2 |
 | Ch12 apoptosis | 내인성은 caspase-**9**(8 아님) / FasL = 리간드, Fas = 수용체 | 1 |
+| Ch12 apoptosis | 아팝토솜 = 사이토크롬 c + Apaf-1 / caspase-3 / Bcl-2 / "만들어진다" ✗ → **활성화** | 1 |
