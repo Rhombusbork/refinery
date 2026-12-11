@@ -17,6 +17,14 @@ def short(head):
     return re.sub(r'\s*\([^)]*\)$', '', h).strip()
 
 
+def hide_repeats(text, kw, mark):
+    # 굵게 표시 안 된 곳에 같은 답이 또 나오면 그것도 빈칸으로 (예: "cAMP가 (PKA)를 …, PKA가 CFTR…").
+    # 숫자만이거나 한 글자인 답은 다른 단어 속에 섞여 있을 수 있어 건드리지 않는다.
+    if len(kw) < 2 or kw.isdigit():
+        return text
+    return re.sub(r'(?<![A-Za-z0-9])' + re.escape(kw) + r'(?![A-Za-z0-9])', mark, text)
+
+
 def cards_of(src, mode):
     txt = open(os.path.join(ROOT, src), encoding='utf-8').read()
     cards = []
@@ -37,6 +45,8 @@ def cards_of(src, mode):
                 blank = line
                 for n, k in enumerate(kws):
                     blank = blank.replace('**' + k + '**', f'（{CIRC[n]}）', 1)
+                for n, k in enumerate(kws):
+                    blank = hide_repeats(blank, k, f'（{CIRC[n]}）')
                 ks = [k.replace('\\*', '*') for k in kws]
                 full = re.sub(r'\*\*(.+?)\*\*', lambda x: '「' + x.group(1) + '」', line).replace('\\*', '*')
                 alts = [sep.join(ks) for sep in (', ', ',', ' ', '')]
@@ -49,6 +59,7 @@ def cards_of(src, mode):
             for k in kws:
                 k1 = k.replace('\\*', '*')
                 blank = line.replace('**' + k + '**', '（　）', 1).replace('**', '').replace('\\*', '*')
+                blank = hide_repeats(blank, k1, '（　）')
                 full = re.sub(r'\*\*(.+?)\*\*', lambda x: '「' + x.group(1) + '」' if x.group(1) == k else x.group(1), line).replace('\\*', '*')
                 cards.append((head, {
                     'question': f'[{head}] 빈칸에 들어갈 말은?\n{hint}{blank}',
