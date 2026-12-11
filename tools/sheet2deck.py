@@ -75,6 +75,8 @@ def cards_of(src):
             }))
             # ② 순수 질문: 같은 번호 질문 사슬을 빈칸 없이
             if paired:
+                # 질문에 이미 나온 핵심어는 답에서 요구하지 않는다
+                ks = [k for k in ks if k not in unesc(qs[i])] or ks
                 need = need_of(len(ks))
                 pures.append((head, {
                     'question': f'[{head}] 질문에 답하시오 (핵심어 ' + ('1개' if len(ks) == 1 else f'{len(ks)}개 모두' if need == len(ks) else f'{len(ks)}개 중 {need}개 이상') + f' 들어가면 정답)\nQ. {unesc(qs[i])}',
