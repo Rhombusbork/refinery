@@ -33,9 +33,11 @@ def pure(cards, head, qs, ans, i, line, sheet):
         return
     plain = line.replace('**', '').replace('\\*', '*')
     cards.append((head, {
-        'question': f'[{head}] 질문에 답하시오 (핵심어 {len(kws)}개가 들어가면 정답)\nQ. {qs[i].replace(chr(92) + "*", "*")}',
+        'question': f'[{head}] 질문에 답하시오 (핵심어 {len(kws) if len(kws) <= 3 else -(-len(kws) * 3 // 5)}개 이상 들어가면 정답)\nQ. {qs[i].replace(chr(92) + "*", "*")}',
         'answer': [plain],
         'keywords': kws,
+        # 긴 문장은 핵심어 일부만 맞아도 정답: 3개 이하는 전부, 4개 이상은 60%(올림)
+        'minKeywords': len(kws) if len(kws) <= 3 else -(-len(kws) * 3 // 5),
         'explanation': f'핵심어: {", ".join(kws)}\n\n모범 답: {plain}\n\n— 개념 시트 —\n{sheet}',
     }))
 
