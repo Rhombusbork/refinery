@@ -4,3 +4,6 @@ raw/
 # OS
 .DS_Store
 Thumbs.db
+
+# 강의 PDF 원본(읽기/ 안에 둬도 올리지 않음)
+읽기/**/*.pdf
