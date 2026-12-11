@@ -25,6 +25,21 @@ def hide_repeats(text, kw, mark):
     return re.sub(r'(?<![A-Za-z0-9])' + re.escape(kw) + r'(?![A-Za-z0-9])', mark, text)
 
 
+def pure(cards, head, qs, ans, i, line, sheet):
+    # 빈칸 문제 바로 뒤에 같은 문장의 "순수 질문"(빈칸 없이 질문만) 문제를 붙인다.
+    # 채점은 앱이 keywords(이 문장의 굵은 키워드)가 답에 모두 들어 있는지로 한다(순서·조사 무관).
+    kws = [k.replace('\\*', '*') for k in re.findall(r'\*\*(.+?)\*\*', line)]
+    if not kws or len(qs) != len(ans):
+        return
+    plain = line.replace('**', '').replace('\\*', '*')
+    cards.append((head, {
+        'question': f'[{head}] 질문에 답하시오 (핵심어 {len(kws)}개가 들어가면 정답)\nQ. {qs[i].replace(chr(92) + "*", "*")}',
+        'answer': [plain],
+        'keywords': kws,
+        'explanation': f'핵심어: {", ".join(kws)}\n\n모범 답: {plain}\n\n— 개념 시트 —\n{sheet}',
+    }))
+
+
 def cards_of(src, mode):
     txt = open(os.path.join(ROOT, src), encoding='utf-8').read()
     cards = []
@@ -53,8 +68,10 @@ def cards_of(src, mode):
                 cards.append((head, {
                     'question': f'[{head}] ' + (f'빈칸 {len(ks)}개를 순서대로 쓰시오 (쉼표로 구분)' if len(ks) > 1 else '빈칸에 들어갈 말은?') + f'\n{hint}{blank.replace(chr(92) + "*", "*")}',
                     'answer': list(dict.fromkeys(alts + [a.replace(' ', '') for a in alts])),
+                    'keywords': ks,
                     'explanation': f'정답: {", ".join(ks)}\n\n완성 문장: {full}\n\n— 개념 시트 —\n{sheet}',
                 }))
+                pure(cards, head, qs, ans, i, line, sheet)
                 continue
             for k in kws:
                 k1 = k.replace('\\*', '*')
@@ -64,8 +81,10 @@ def cards_of(src, mode):
                 cards.append((head, {
                     'question': f'[{head}] 빈칸에 들어갈 말은?\n{hint}{blank}',
                     'answer': list(dict.fromkeys([k1, k1.replace(' ', '')])),
+                    'keywords': [k1],
                     'explanation': f'정답: {k1}\n\n완성 문장: {full}\n\n— 개념 시트 —\n{sheet}',
                 }))
+            pure(cards, head, qs, ans, i, line, sheet)
     return cards
 
 
