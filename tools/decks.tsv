@@ -1,8 +1,8 @@
 # 정련 퀴즈 목록. 한 줄 = 한 과목. 칸은 탭이 아니라 " | "로 나눈다.
 # 시트 경로 | 앱 폴더(decks/ 아래) | 앱 과목 이름 | 빈칸 방식(each = 키워드마다 한 문항, all = 한 문장 빈칸 전부)
 # 새 과목: 시트를 만들고 아래에 한 줄 추가 → python3 tools/sheet2deck.py
-읽기/biochemistry/모범답안_뼈대.md | biochem-refine | 생화학 정련 | each
-읽기/analytical_chemistry/개념시트.md | analchem-refine | 의약품분석학 정련 | each
+읽기/biochemistry/모범답안_뼈대.md | biochem-refine | 생화학 정련 | all
+읽기/analytical_chemistry/개념시트.md | analchem-refine | 의약품분석학 정련 | all
 읽기/ethics/개념시트.md | ethics-refine | 약학윤리학 정련 | all
 읽기/physical_pharmacy/개념시트.md | physpharm-refine | 물리약학 정련 | all
 읽기/organic_chemistry/개념시트.md | orgchem-refine | 유기약화학 정련 | all
