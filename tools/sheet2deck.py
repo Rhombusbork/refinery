@@ -4,7 +4,10 @@
 # 예:   python3 tools/sheet2deck.py 읽기/analytical_chemistry/개념시트.md ~/quiz_system_project/pharmacy/decks/analchem sheet-blanks 의약품분석학 "개념 시트 빈칸" 40
 import glob, json, os, re, sys
 
-src, deckdir, prefix, subject, title, per = sys.argv[1:7]
+# --all: 한 문장의 빈칸을 전부 뚫은 문항 하나 (2026-12-11부터 새 과목 기본). 없으면 키워드마다 한 문항.
+ALL = '--all' in sys.argv
+args = [a for a in sys.argv[1:] if a != '--all']
+src, deckdir, prefix, subject, title, per = args[:6]
 per = int(per)
 txt = open(src, encoding='utf-8').read()
 cards = []
@@ -18,7 +21,24 @@ for s in re.split(r'\n(?=## )', txt)[1:]:
     qs = re.findall(r'^\d+\.\s*(.+)$', q.group(1), re.M) if q else []
     sheet = s.split('\n', 1)[1].strip().replace('**', '').replace('\\*', '*')
     for i, line in enumerate(ans):
-        for k in re.findall(r'\*\*(.+?)\*\*', line):
+        kws = re.findall(r'\*\*(.+?)\*\*', line)
+        if ALL and kws:
+            circ = '①②③④⑤⑥⑦⑧⑨⑩'
+            blank, n = line, 0
+            for k in kws:
+                blank = blank.replace('**' + k + '**', f'（{circ[n]}）', 1); n += 1
+            blank = blank.replace('\\*', '*')
+            ks = [k.replace('\\*', '*') for k in kws]
+            hint = f'Q. {qs[i]}\n\n'.replace('\\*', '*') if len(qs) == len(ans) else '\n'
+            full = re.sub(r'\*\*(.+?)\*\*', lambda x: '「' + x.group(1) + '」', line).replace('\\*', '*')
+            alts = [sep.join(ks) for sep in (', ', ',', ' ', '')]
+            cards.append((head, {
+                'question': f'[{head}] ' + (f'빈칸 {len(ks)}개를 순서대로 쓰시오 (쉼표로 구분)' if len(ks) > 1 else '빈칸에 들어갈 말은?') + f'\n{hint}{blank}',
+                'answer': list(dict.fromkeys(alts + [a.replace(' ', '') for a in alts])),
+                'explanation': f'정답: {", ".join(ks)}\n\n완성 문장: {full}\n\n— 개념 시트 —\n{sheet}',
+            }))
+            continue
+        for k in kws:
             k1 = k.replace('\\*', '*')
             blank = line.replace('**' + k + '**', '（　）', 1).replace('**', '').replace('\\*', '*')
             hint = f'Q. {qs[i]}\n\n'.replace('\\*', '*') if len(qs) == len(ans) else '\n'  # 답안·질문 수가 다르면 힌트를 붙이지 않는다
