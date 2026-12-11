@@ -7,7 +7,7 @@ import glob, json, os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECKS = os.path.expanduser('~/quiz_system_project/pharmacy/decks')
 PER = 10
-CIRC = '①②③④⑤⑥⑦⑧⑨⑩'
+CIRC = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'
 
 
 def short(head):
@@ -25,24 +25,19 @@ def hide_repeats(text, kw, mark):
     return re.sub(r'(?<![A-Za-z0-9])' + re.escape(kw) + r'(?![A-Za-z0-9])', mark, text)
 
 
-def pure(cards, head, qs, ans, i, line, sheet):
-    # 빈칸 문제 바로 뒤에 같은 문장의 "순수 질문"(빈칸 없이 질문만) 문제를 붙인다.
-    # 채점은 앱이 keywords(이 문장의 굵은 키워드)가 답에 모두 들어 있는지로 한다(순서·조사 무관).
-    kws = [k.replace('\\*', '*') for k in re.findall(r'\*\*(.+?)\*\*', line)]
-    if not kws or len(qs) != len(ans):
-        return
-    plain = line.replace('**', '').replace('\\*', '*')
-    cards.append((head, {
-        'question': f'[{head}] 질문에 답하시오 (핵심어 {len(kws) if len(kws) <= 3 else -(-len(kws) * 3 // 5)}개 이상 들어가면 정답)\nQ. {qs[i].replace(chr(92) + "*", "*")}',
-        'answer': [plain],
-        'keywords': kws,
-        # 긴 문장은 핵심어 일부만 맞아도 정답: 3개 이하는 전부, 4개 이상은 60%(올림)
-        'minKeywords': len(kws) if len(kws) <= 3 else -(-len(kws) * 3 // 5),
-        'explanation': f'핵심어: {", ".join(kws)}\n\n모범 답: {plain}\n\n— 개념 시트 —\n{sheet}',
-    }))
+def unesc(t):
+    return t.replace('\\*', '*')
 
 
-def cards_of(src, mode):
+def need_of(n):
+    # 순수 질문: 핵심어 3개 이하는 전부, 4개 이상은 60%(올림)
+    return n if n <= 3 else -(-n * 3 // 5)
+
+
+def cards_of(src):
+    # 순서 고정 (method/퀴즈_변환.md): 주제(## 시트) 하나마다
+    #   ① 빈칸 문항 전부(답안 문장 하나 = 한 문항, 그 문장의 빈칸만 합침) → ② 순수 질문 전부 → ③ 전체 서술 1문항.
+    # 모든 문항 해설 끝에 그 주제의 개념 시트 전체. 덱 첫 문항(세트 01의 1번) 해설에는 시트 파일 전체.
     txt = open(os.path.join(ROOT, src), encoding='utf-8').read()
     cards = []
     for s in re.split(r'\n(?=## )', txt)[1:]:
@@ -53,45 +48,60 @@ def cards_of(src, mode):
             continue
         ans = re.findall(r'^\d+\.\s*(.+)$', m.group(1), re.M)
         qs = re.findall(r'^\d+\.\s*(.+)$', q.group(1), re.M) if q else []
-        sheet = s.split('\n', 1)[1].strip().replace('**', '').replace('\\*', '*')
+        paired = len(qs) == len(ans)  # 답안·질문 수가 다르면 힌트·순수 질문을 뺀다
+        sheet = unesc(s.split('\n', 1)[1].strip().replace('**', ''))
+        blanks, pures, allk = [], [], []
         for i, line in enumerate(ans):
             kws = re.findall(r'\*\*(.+?)\*\*', line)
-            # 답안·질문 수가 다르면 힌트를 붙이지 않는다
-            hint = f'Q. {qs[i]}\n\n'.replace('\\*', '*') if len(qs) == len(ans) else '\n'
-            if mode == 'all' and kws:
-                blank = line
-                for n, k in enumerate(kws):
-                    blank = blank.replace('**' + k + '**', f'（{CIRC[n]}）', 1)
-                for n, k in enumerate(kws):
-                    blank = hide_repeats(blank, k, f'（{CIRC[n]}）')
-                ks = [k.replace('\\*', '*') for k in kws]
-                full = re.sub(r'\*\*(.+?)\*\*', lambda x: '「' + x.group(1) + '」', line).replace('\\*', '*')
-                alts = [sep.join(ks) for sep in (', ', ',', ' ', '')]
-                cards.append((head, {
-                    'question': f'[{head}] ' + (f'빈칸 {len(ks)}개를 순서대로 쓰시오 (쉼표로 구분)' if len(ks) > 1 else '빈칸에 들어갈 말은?') + f'\n{hint}{blank.replace(chr(92) + "*", "*")}',
-                    'answer': list(dict.fromkeys(alts + [a.replace(' ', '') for a in alts])),
-                    'keywords': ks,
-                    'explanation': f'정답: {", ".join(ks)}\n\n완성 문장: {full}\n\n— 개념 시트 —\n{sheet}',
-                }))
-                pure(cards, head, qs, ans, i, line, sheet)
+            if not kws:
                 continue
-            for k in kws:
-                k1 = k.replace('\\*', '*')
-                blank = line.replace('**' + k + '**', '（　）', 1).replace('**', '').replace('\\*', '*')
-                blank = hide_repeats(blank, k1, '（　）')
-                full = re.sub(r'\*\*(.+?)\*\*', lambda x: '「' + x.group(1) + '」' if x.group(1) == k else x.group(1), line).replace('\\*', '*')
-                cards.append((head, {
-                    'question': f'[{head}] 빈칸에 들어갈 말은?\n{hint}{blank}',
-                    'answer': list(dict.fromkeys([k1, k1.replace(' ', '')])),
-                    'keywords': [k1],
-                    'explanation': f'정답: {k1}\n\n완성 문장: {full}\n\n— 개념 시트 —\n{sheet}',
+            ks = [unesc(k) for k in kws]
+            allk += ks
+            plain = unesc(line.replace('**', ''))
+            hint = f'Q. {unesc(qs[i])}\n\n' if paired else '\n'
+            # ① 빈칸: 그 문장의 굵은 키워드를 ①②… 로. 같은 답이 또 나오면 같은 번호로 가린다.
+            blank = line
+            for n, k in enumerate(kws):
+                blank = blank.replace('**' + k + '**', f'（{CIRC[n]}）', 1)
+            for n, k in enumerate(kws):
+                blank = hide_repeats(blank, k, f'（{CIRC[n]}）')
+            full = unesc(re.sub(r'\*\*(.+?)\*\*', lambda x: '「' + x.group(1) + '」', line))
+            alts = [sep.join(ks) for sep in (', ', ',', ' ', '')]
+            blanks.append((head, {
+                'question': f'[{head}] ' + (f'빈칸 {len(ks)}개를 순서대로 쓰시오 (쉼표로 구분)' if len(ks) > 1 else '빈칸에 들어갈 말은?') + f'\n{hint}{unesc(blank)}',
+                'answer': list(dict.fromkeys(alts + [a.replace(' ', '') for a in alts])),
+                'keywords': ks,
+                'explanation': f'정답: {", ".join(ks)}\n\n완성 문장: {full}\n\n— 개념 시트 —\n{sheet}',
+            }))
+            # ② 순수 질문: 같은 번호 질문 사슬을 빈칸 없이
+            if paired:
+                need = need_of(len(ks))
+                pures.append((head, {
+                    'question': f'[{head}] 질문에 답하시오 (핵심어 ' + ('1개' if len(ks) == 1 else f'{len(ks)}개 모두' if need == len(ks) else f'{len(ks)}개 중 {need}개 이상') + f' 들어가면 정답)\nQ. {unesc(qs[i])}',
+                    'answer': [plain],
+                    'keywords': ks,
+                    'minKeywords': need,
+                    'explanation': f'핵심어: {", ".join(ks)}\n\n모범 답: {plain}\n\n— 개념 시트 —\n{sheet}',
                 }))
-            pure(cards, head, qs, ans, i, line, sheet)
+        cards += blanks + pures
+        # ③ 전체 서술: 주제 전체를 처음부터 순서대로, 키워드 전부
+        allk = list(dict.fromkeys(allk))
+        if len(blanks) >= 2:
+            whole = '\n'.join(f'{n + 1}. ' + unesc(l.replace('**', '')) for n, l in enumerate(ans))
+            cards.append((head, {
+                'question': f'[{head}] 전체 서술: 이 주제를 처음부터 순서대로 서술하시오 (핵심어 {len(allk)}개 모두 들어가야 정답)',
+                'answer': [whole],
+                'keywords': allk,
+                'explanation': f'핵심어: {", ".join(allk)}\n\n모범 답:\n{whole}\n\n— 개념 시트 —\n{sheet}',
+            }))
+    if cards:  # 덱 첫 문항 해설 = 개념 시트 파일 전체
+        c = cards[0][1]
+        c['explanation'] = c['explanation'].split('\n\n— 개념 시트 —')[0] + '\n\n— 개념 시트 전체 —\n' + unesc(txt.replace('**', ''))
     return cards
 
 
 def build(src, sub, subject, mode):
-    cards = cards_of(src, mode)
+    cards = cards_of(src)
     d = os.path.join(DECKS, sub)
     os.makedirs(d, exist_ok=True)
     for old in glob.glob(f'{d}/*.json'):  # 정련 전용 폴더라 통째로 다시 만든다
