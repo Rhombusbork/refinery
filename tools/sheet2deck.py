@@ -65,6 +65,10 @@ def cards_of(src):
                 blank = blank.replace('**' + k + '**', f'（{CIRC[n]}）', 1)
             for n, k in enumerate(kws):
                 blank = hide_repeats(blank, k, f'（{CIRC[n]}）')
+                # 여러 낱말 답("Ca²⁺와 함께 PKC를 활성화") 속 영문 용어가 문장에 또 나오면 그것도 같은 번호로 (예: "…, PKC가 표적…").
+                if ' ' in k:
+                    for t in re.findall(r'[A-Za-z][A-Za-z0-9₀-₉⁰-⁹⁺⁻αβγδ]+', k):
+                        blank = hide_repeats(blank, t, f'（{CIRC[n]}）')
             # 빈칸 바로 뒤 괄호(풀이·원어, 예: "（①）(포스포리페이스 C)")도 답이 보이므로 같은 빈칸 안에 넣는다.
             blank = re.sub(r'(（[' + CIRC + r']）)\s*\((?:[^()]|\([^()]*\))*\)', r'\1', blank)
             full = unesc(re.sub(r'\*\*(.+?)\*\*', lambda x: '「' + x.group(1) + '」', line))
