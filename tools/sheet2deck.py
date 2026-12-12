@@ -72,7 +72,7 @@ def cards_of(src):
         sheet = unesc(s.split('\n', 1)[1].strip().replace('**', ''))
         blanks, pures, allk = [], [], []
         for i, line in enumerate(ans):
-            kws = re.findall(r'\*\*(.+?)\*\*', line)
+            kws = re.findall(r'\*\*((?:\\\*|.)+?)\*\*', line)  # σ→σ\* 처럼 이스케이프된 * 포함
             if not kws:
                 continue
             ks = [unesc(k) for k in kws]
