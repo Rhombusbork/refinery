@@ -29,6 +29,26 @@ def unesc(t):
     return t.replace('\\*', '*')
 
 
+def _n(t):
+    return re.sub(r'[\s·]', '', t).casefold()
+
+
+def given(k, q, plain):
+    # 질문에 이미 나온 핵심어는 답에서 요구하지 않는다 (대소문자·공백 무시).
+    if _n(k) in _n(q):
+        return True
+    # 답 문장의 주어(첫 "~은/는/이/가 ")인 핵심어는 질문에 제시됐으면 빼도 된다.
+    # 영문·숫자 낱말이 있으면 그것만(M2 수용체 → M2, Na⁺ 3개 → 둘 다), 없으면 낱말 전부가 질문에 있어야 한다.
+    m = re.match(r'(.*?)(?:은|는|이|가)\s', plain)
+    if not m or not m.group(1).endswith(k):
+        return False
+    ws = [w for w in re.split(r'[\s·/]+', k) if w]
+    ws = [w for w in ws if re.search(r'[A-Za-z0-9]', w)] or ws  # 숫자(3개)도 답이라 질문에 있어야 함
+    qc = q.casefold()
+    return all(re.search(r'(?<![a-z0-9])' + re.escape(w.casefold()) + r'(?![a-z0-9])', qc) if re.search(r'[A-Za-z]', w)
+               else w in q for w in ws)
+
+
 def need_of(n):
     # 순수 질문: 핵심어 3개 이하는 전부, 4개 이상은 60%(올림)
     return n if n <= 3 else -(-n * 3 // 5)
@@ -82,7 +102,7 @@ def cards_of(src):
             # ② 순수 질문: 같은 번호 질문 사슬을 빈칸 없이
             if paired:
                 # 질문에 이미 나온 핵심어는 답에서 요구하지 않는다
-                ks = [k for k in ks if k not in unesc(qs[i])] or ks
+                ks = [k for k in ks if not given(k, unesc(qs[i]), plain)] or ks
                 need = need_of(len(ks))
                 pures.append((head, {
                     'question': f'[{head}] 질문에 답하시오 (핵심어 ' + ('1개' if len(ks) == 1 else f'{len(ks)}개 모두' if need == len(ks) else f'{len(ks)}개 중 {need}개 이상') + f' 들어가면 정답)\nQ. {unesc(qs[i])}',
